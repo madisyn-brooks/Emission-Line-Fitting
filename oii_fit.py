@@ -127,19 +127,37 @@ def plot_narrow_emission(vel, flux, flux_err, flat_samples):
 
     ## grab fit parameters from mcmc chains
     cen_16, cen_50, cen_84 = np.percentile(flat_samples[:,0], [16, 50, 84]) 
-    n_amp_16, n_amp_50, n_amp_84 = np.percentile(flat_samples[:,1], [16, 50, 84]) 
-    n_sig_16, n_sig_50, n_sig_84 = np.percentile(flat_samples[:,2], [16, 50, 84])
-    cont_16, cont_50, cont_84 = np.percentile(flat_samples[:,3], [16, 50, 84])
+    n_amp_3727_16, n_amp_3727_50, n_amp_3727_84 = np.percentile(flat_samples[:,1], [16, 50, 84]) 
+    n_amp_3729_16, n_amp_3729_50, n_amp_3729_84 = np.percentile(flat_samples[:,2], [16, 50, 84]) 
+    n_sig_16, n_sig_50, n_sig_84 = np.percentile(flat_samples[:,3], [16, 50, 84])
+    cont_16, cont_50, cont_84 = np.percentile(flat_samples[:,4], [16, 50, 84])
 
     ## make our narrow gaussian to plot 
-    narrow_model = n_amp_50 * np.exp(-0.5 * ((vel - cen_50) / n_sig_50)**2) 
-      
-    total_model = narrow_model + cont_50
+    ## finding doppler shift of 3729 line relative to 3727 line 
+    oII_3727_line = 0.3727092 # microns 
+    oII_3729_line = 0.3729875 # microns 
+
+    line_diff = oII_3729_line - oII_3727_line 
+    
+    oII_3729_vel = (3e5) * (line_diff / oII_3727_line)
+    
+    ## tying the line center and sigma of the [OII] doublet to each other, 
+    ## but letting the individual amplitudes be free parameters 
+
+    narrow_model_3727 = n_amp_3727_50 * np.exp(-0.5 * np.power(vel - cen_50,2) / n_sig_50**2)
+    narrow_model_3729 = n_amp_3729_50 * np.exp(-0.5 * np.power(vel - (cen_50 + oII_3729_vel),2) / n_sig_50**2)
+         
+    total_model = narrow_model_3727 + narrow_model_3729 + cont_50
 
     fig, ax = plt.subplots(figsize = [8,5])
     ax.plot(vel, flux, drawstyle = "steps-mid", color = "black")
     ax.fill_between(vel, flux - flux_err, flux + flux_err, color = "lightgray", step='mid')
-    ax.plot(vel, total_model, color = "blue", label = r"Narrow", linestyle = "--")
+    ax.plot(vel, total_model, color = "blue", label = r"Narrow")
+
+    ## plot individual [OII] lines 
+    ax.plot(vel, narrow_model_3727, color = "blue", label = r"[OII]3727", linestyle = "--")
+    ax.plot(vel, narrow_model_3729, color = "blue", label = r"[OII]3729", linestyle = "--")
+
     ax.set_xlabel(r"Velocity [km/s]", fontsize = 16)
     ax.set_ylabel(r'$f_{\lambda}$ [10$^{-19}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
     ax.legend(frameon = False, fontsize = 14)
@@ -149,7 +167,7 @@ def plot_narrow_emission(vel, flux, flux_err, flat_samples):
     return fig
 
 
-def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_name,
+def narrow_fit_oii(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_name,
                   *, scale_factor = 1e18, fit_window=5000, plot_chains = False, plot_spec = False):
 
     print(save_direc, spectra_name)
@@ -158,7 +176,7 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
     print(f"fitting the {line_name} line...")
     print("---------------------------")
 
-    labels = ["center", "amp nar", r"$\sigma_{nar}$", "cont"]
+    labels = ["center", "amp nar 3727", "amp nar 3729", r"$\sigma_{nar}$", "cont"]
 
     ## convert wavelength to velocity
     vel = wv_to_vel(wv, z, line_use)
@@ -175,7 +193,8 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
         
         full_path = f"{save_direc}/{spectra_name}_narrow_{line_name}_fit.csv"
         data_to_save = pd.DataFrame({   "Center": [np.nan],
-                                        "Narrow Amp" : [np.nan],
+                                        "Narrow Amp 3727" : [np.nan],
+                                        "Narrow Amp 3729" : [np.nan],
                                         "Narrow Sigma" : [np.nan], 
                                         "Continuum" : [np.nan] })
         data_to_save.to_csv(full_path, index = False)
@@ -187,7 +206,7 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
         flux = flux.value
         flux_err = flux_err.value
         
-        pos = [0, .5*np.nanmax(flux), 150, 0] + 1e-10 * np.random.rand(16, 4)
+        pos = [0, .5*np.nanmax(flux), .5*np.nanmax(flux), 150, 0] + 1e-10 * np.random.rand(16, 5)
         
         nwalkers, ndim = pos.shape
         sampler = emcee.EnsembleSampler(
@@ -195,7 +214,7 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
             )
         sampler.run_mcmc(pos, 20000, progress = False, store = True)
         
-        fig, axes = plt.subplots(4, figsize=(10, 4), sharex=True)
+        fig, axes = plt.subplots(5, figsize=(10, 5), sharex=True)
         samples = sampler.get_chain()
 
         for i in range(ndim):
@@ -207,7 +226,7 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
 
         axes[-1].set_xlabel("step number");
         
-        flat_samples_o3 = sampler.get_chain(discard= 10000, thin=15, flat=True)
+        flat_samples_o2 = sampler.get_chain(discard= 10000, thin=15, flat=True)
 
         if plot_chains == True:
                 fig, axes = plt.subplots(len(labels), figsize=(10, len(labels)), sharex=True)
@@ -221,12 +240,12 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
     
                     axes[-1].set_xlabel('step number');
                     fig = corner.corner(
-                        flat_samples_o3, labels=labels, quantiles=[0.16, 0.5, 0.84], show_titles = True, plot_datapoints=False
+                        flat_samples_o2, labels=labels, quantiles=[0.16, 0.5, 0.84], show_titles = True, plot_datapoints=False
                         )
         
         if plot_spec == True:
             print(f"plotting fit...")
-            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_o3)
+            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_o2)
             fig_path = f"{save_direc}/{spectra_name}_narrow_{line_name}_fit.png"
             fig.savefig(fig_path, bbox_inches = "tight", dpi=300)
         
@@ -235,10 +254,11 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
         file_name = f"{spectra_name}_narrow_{line_name}_fit.csv"
         full_path = os.path.join(folder_path, file_name)
         
-        data_to_save = pd.DataFrame({"Center": flat_samples_o3[:,0],
-                                    "Narrow Amp" : flat_samples_o3[:,1], 
-                                    "Narrow Sigma": flat_samples_o3[:,2], 
-                                    "Continuum" : flat_samples_o3[:,3]})
+        data_to_save = pd.DataFrame({"Center": flat_samples_o2[:,0],
+                                    "Narrow Amp 3727" : flat_samples_o2[:,1], 
+                                    "Narrow Amp 3729" : flat_samples_o2[:,2], 
+                                    "Narrow Sigma": flat_samples_o2[:,3], 
+                                    "Continuum" : flat_samples_o2[:,4]})
         data_to_save.to_csv(full_path)
 
-        return flat_samples_o3
+        return flat_samples_o2
