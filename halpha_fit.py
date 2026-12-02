@@ -112,7 +112,7 @@ def narrow_ha_log_probability(theta, vel, flux, flux_err):
         return -np.inf
     return lp + narrow_ha_log_likelihood(theta, vel, flux, flux_err)
 
-def plot_narrow_emission(vel, flux, flux_err, flat_samples):
+def plot_narrow_emission(vel, flux, flux_err, flat_samples, scale_factor):
     """
     Parameters
     -----------
@@ -144,7 +144,8 @@ def plot_narrow_emission(vel, flux, flux_err, flat_samples):
     ax.fill_between(vel, flux - flux_err, flux + flux_err, color = "lightgray", step='mid')
     ax.plot(vel, narrow_model, color = "blue", label = r" $\mathrm{H\alpha}$ Narrow", linestyle = "--")
     ax.set_xlabel(r"Velocity [km/s]", fontsize = 16)
-    ax.set_ylabel(r'$f_{\lambda}$ [10$^{-19}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
+    log_scale = round(np.log10(scale_factor))
+    ax.set_ylabel(r'$f_{\lambda}$ [$10^{' f'{-log_scale}' r'}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
     ax.legend(frameon = False, fontsize = 14)
     ax.set_xlim(-5000,5000)
 
@@ -225,7 +226,7 @@ def narrow_fit_ha(wv, flux, flux_err, z, spectra_name, save_direc,
 
         if plot_spec == True:
             print(f"plotting fit...")
-            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_ha)
+            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_ha, scale_factor)
             fig_path = f"{save_direc}/{spectra_name}_narrow_ha_fit.png"
             fig.savefig(fig_path, bbox_inches = "tight", dpi=300)
             
@@ -356,7 +357,7 @@ def broad_ha_log_probability(theta, vel, flux, flux_err):
         return -np.inf
     return lp + broad_ha_log_likelihood(theta, vel, flux, flux_err,)
 
-def plot_broad_emission(vel, flux, flux_err, flat_samples):
+def plot_broad_emission(vel, flux, flux_err, flat_samples, scale_factor):
     """
     Parameters
     -----------
@@ -419,7 +420,8 @@ def plot_broad_emission(vel, flux, flux_err, flat_samples):
     ax.axvline(x = nII6585_vel, color = "gray", linestyle = "dotted")
 
     ax.set_xlabel(r"Velocity [km/s]", fontsize = 16)
-    ax.set_ylabel(r'$f_{\lambda}$ [10$^{-19}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
+    log_scale = round(np.log10(scale_factor))
+    ax.set_ylabel(r'$f_{\lambda}$ [$10^{' f'{-log_scale}' r'}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
     ax.legend(frameon = False, fontsize = 14)
     ax.set_xlim(-5000,5000)
 
@@ -510,7 +512,7 @@ def broad_fit_ha(wv, flux, flux_err, z, spectra_name, save_direc,
 
         if plot_spec == True:
             print(f"plotting fit...")
-            fig = plot_broad_emission(vel, flux, flux_err, flat_samples_ha)
+            fig = plot_broad_emission(vel, flux, flux_err, flat_samples_ha, scale_factor)
             fig_path = f"{save_direc}/{spectra_name}_broad_ha_fit.png"
             fig.savefig(fig_path, bbox_inches = "tight", dpi=300)
             

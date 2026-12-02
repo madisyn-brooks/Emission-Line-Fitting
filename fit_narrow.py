@@ -95,7 +95,7 @@ def log_probability(theta, velocity, flux, flux_err):
     return lp + log_likelihood(theta, velocity, flux, flux_err)
 
 
-def plot_narrow_emission(vel, flux, flux_err, flat_samples):
+def plot_narrow_emission(vel, flux, flux_err, flat_samples, scale_factor):
     """
     Parameters
     -----------
@@ -129,7 +129,8 @@ def plot_narrow_emission(vel, flux, flux_err, flat_samples):
     ax.fill_between(vel, flux - flux_err, flux + flux_err, color = "lightgray", step='mid')
     ax.plot(vel, total_model, color = "blue", label = r"Narrow", linestyle = "--")
     ax.set_xlabel(r"Velocity [km/s]", fontsize = 16)
-    ax.set_ylabel(r'$f_{\lambda}$ [10$^{-19}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
+    log_scale = round(np.log10(scale_factor))
+    ax.set_ylabel(r'$f_{\lambda}$ [$10^{' f'{-log_scale}' r'}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
     ax.legend(frameon = False, fontsize = 14)
     ax.set_xlim(-5000,5000)
 
@@ -143,7 +144,7 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
     print(save_direc, spectra_name)
     
     print()
-    print("fitting the [OIII] line...")
+    print(f"fitting the {line_name} line...")
     print("---------------------------")
 
     labels = ["center", "amp nar", r"$\sigma_{nar}$", "cont"]
@@ -195,7 +196,7 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
 
         axes[-1].set_xlabel("step number");
         
-        flat_samples_o3 = sampler.get_chain(discard= 10000, thin=15, flat=True)
+        flat_samples = sampler.get_chain(discard= 10000, thin=15, flat=True)
 
         if plot_chains == True:
                 fig, axes = plt.subplots(len(labels), figsize=(10, len(labels)), sharex=True)
@@ -209,12 +210,12 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
     
                     axes[-1].set_xlabel('step number');
                     fig = corner.corner(
-                        flat_samples_o3, labels=labels, quantiles=[0.16, 0.5, 0.84], show_titles = True, plot_datapoints=False
+                        flat_samples, labels=labels, quantiles=[0.16, 0.5, 0.84], show_titles = True, plot_datapoints=False
                         )
         
         if plot_spec == True:
             print(f"plotting fit...")
-            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_o3)
+            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples, scale_factor)
             fig_path = f"{save_direc}/{spectra_name}_narrow_{line_name}_fit.png"
             fig.savefig(fig_path, bbox_inches = "tight", dpi=300)
         
@@ -223,10 +224,10 @@ def narrow_fit(wv, flux, flux_err, z, spectra_name, save_direc, line_use, line_n
         file_name = f"{spectra_name}_narrow_{line_name}_fit.csv"
         full_path = os.path.join(folder_path, file_name)
         
-        data_to_save = pd.DataFrame({"Center": flat_samples_o3[:,0],
-                                    "Narrow Amp" : flat_samples_o3[:,1], 
-                                    "Narrow Sigma": flat_samples_o3[:,2], 
-                                    "Continuum" : flat_samples_o3[:,3]})
+        data_to_save = pd.DataFrame({"Center": flat_samples[:,0],
+                                    "Narrow Amp" : flat_samples[:,1], 
+                                    "Narrow Sigma": flat_samples[:,2], 
+                                    "Continuum" : flat_samples[:,3]})
         data_to_save.to_csv(full_path)
 
-        return flat_samples_o3
+        return flat_samples

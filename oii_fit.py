@@ -107,7 +107,7 @@ def log_probability(theta, velocity, flux, flux_err):
     return lp + log_likelihood(theta, velocity, flux, flux_err)
 
 
-def plot_narrow_emission(vel, flux, flux_err, flat_samples):
+def plot_narrow_emission(vel, flux, flux_err, flat_samples, scale_factor):
     """
     Parameters
     -----------
@@ -159,7 +159,8 @@ def plot_narrow_emission(vel, flux, flux_err, flat_samples):
     ax.plot(vel, narrow_model_3729, color = "blue", label = r"[OII]3729", linestyle = "--")
 
     ax.set_xlabel(r"Velocity [km/s]", fontsize = 16)
-    ax.set_ylabel(r'$f_{\lambda}$ [10$^{-19}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
+    log_scale = round(np.log10(scale_factor))
+    ax.set_ylabel(r'$f_{\lambda}$ [$10^{' f'{-log_scale}' r'}$ erg s$^{-1}$ cm$^{-2}$ Å$^{-1}$]', fontsize = 16)
     ax.legend(frameon = False, fontsize = 14)
     ax.set_xlim(-5000,5000)
 
@@ -245,7 +246,7 @@ def narrow_fit_oii(wv, flux, flux_err, z, spectra_name, save_direc, line_use, li
         
         if plot_spec == True:
             print(f"plotting fit...")
-            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_o2)
+            fig = plot_narrow_emission(vel, flux, flux_err, flat_samples_o2, scale_factor)
             fig_path = f"{save_direc}/{spectra_name}_narrow_{line_name}_fit.png"
             fig.savefig(fig_path, bbox_inches = "tight", dpi=300)
         
