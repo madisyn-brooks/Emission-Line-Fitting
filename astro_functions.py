@@ -114,7 +114,7 @@ def calculate_flux_and_luminosity(z, line_use, amp, sigma, *, scale_factor = 1e1
     lambda_use = (1 + z) * (line_use * 1e5) ## convert to angstroms and observed frame 
     
     flux = np.sqrt(2 * np.pi) * amp * ((sigma / 3e5) * lambda_use) * u.erg / u.s / u.cm**2
-    flux_percentiles = [np.percentile(flux.value, 16), np.percentile(flux.value, 50), np.percentile(flux.value, 84)]
+    flux_percentiles = np.array([np.percentile(flux.value, 16), np.percentile(flux.value, 50), np.percentile(flux.value, 84)])
 
     dist = (cosmo.luminosity_distance(z).to(u.cm))
     lum = (flux * 4 * np.pi * (dist**2)).to(u.erg / u.s)
