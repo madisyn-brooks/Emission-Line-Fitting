@@ -146,7 +146,7 @@ def plot_narrow_emission(vel, flux, flux_err, flat_samples, scale_factor):
     narrow_model_6548 = (n_amp_6583_50/2.94) * np.exp(-0.5 * np.power(vel - cen_50,2) / n_sig_50**2)
     narrow_model_6583 = n_amp_6583_50 * np.exp(-0.5 * np.power(vel - (cen_50 + nII_6583_vel),2) / n_sig_50**2)
          
-    total_model = narrow_model_6548 + narrow_model_6583 + cont
+    total_model = narrow_model_6548 + narrow_model_6583 + cont_50
 
     fig, ax = plt.subplots(figsize = [8,5])
     ax.plot(vel, flux, drawstyle = "steps-mid", color = "black")
