@@ -176,7 +176,7 @@ def narrow_fit_sii(wv, flux, flux_err, z, spectra_name, save_direc, line_use, li
     print(f"fitting the {line_name} line...")
     print("---------------------------")
 
-    labels = ["center", "amp nar 3727", "amp nar 3729", r"$\sigma_{nar}$", "cont"]
+    labels = ["center", "amp nar 6717", "amp nar 6730", r"$\sigma_{nar}$", "cont"]
 
     ## convert wavelength to velocity
     vel = wv_to_vel(wv, z, line_use)
@@ -193,7 +193,7 @@ def narrow_fit_sii(wv, flux, flux_err, z, spectra_name, save_direc, line_use, li
         
         full_path = f"{save_direc}/{spectra_name}_narrow_{line_name}_fit.csv"
         data_to_save = pd.DataFrame({   "Center": [np.nan],
-                                        "Narrow Amp 6716" : [np.nan],
+                                        "Narrow Amp 6717" : [np.nan],
                                         "Narrow Amp 6730" : [np.nan],
                                         "Narrow Sigma" : [np.nan], 
                                         "Continuum" : [np.nan] })
@@ -255,7 +255,7 @@ def narrow_fit_sii(wv, flux, flux_err, z, spectra_name, save_direc, line_use, li
         full_path = os.path.join(folder_path, file_name)
         
         data_to_save = pd.DataFrame({"Center": flat_samples_s2[:,0],
-                                    "Narrow Amp 6716" : flat_samples_s2[:,1], 
+                                    "Narrow Amp 6717" : flat_samples_s2[:,1], 
                                     "Narrow Amp 6730" : flat_samples_s2[:,2], 
                                     "Narrow Sigma": flat_samples_s2[:,3], 
                                     "Continuum" : flat_samples_s2[:,4]})
